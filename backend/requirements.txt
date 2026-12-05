@@ -1,0 +1,7 @@
+fastapi==0.165.1
+uvicorn[standard]==0.55.0
+openai==3.63.0
+python-dotenv==1.2.4
+# fastapi 0.165.1 returns 500 on every request with opentelemetry-api 1.46.0
+# (get_logger() signature change). Remove this pin once FastAPI ships a fix.
+opentelemetry-api==1.45.3

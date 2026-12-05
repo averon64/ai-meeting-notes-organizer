@@ -145,13 +145,30 @@ def clean_action_items(raw_items: list[object]) -> list[ActionItem]:
     return items
 
 
+def extract_json_object(content: str | None) -> dict | None:
+    """Return the first JSON object in a model reply, or None if there is none.
+
+    Groq's JSON mode returns bare JSON, but without it models often wrap the JSON in a
+    markdown code block (```json ... ```) or put prose around it. Decoding from each "{"
+    handles all of these without depending on the exact fence format.
+    """
+    text = content or ""
+    decoder = json.JSONDecoder()
+    start = text.find("{")
+    while start != -1:
+        try:
+            return decoder.raw_decode(text, start)[0]
+        except json.JSONDecodeError:
+            start = text.find("{", start + 1)
+    return None
+
+
 def parse_action_items(content: str | None) -> list[ActionItem]:
-    """Parse the model's JSON reply and validate its action_items."""
-    try:
-        data = json.loads(content or "")
-    except json.JSONDecodeError as exc:
-        raise HTTPException(502, "The model did not return valid JSON.") from exc
-    raw_items = data.get("action_items") if isinstance(data, dict) else None
+    """Parse the model's reply and validate its action_items."""
+    data = extract_json_object(content)
+    if data is None:
+        raise HTTPException(502, "The model did not return a JSON object.")
+    raw_items = data.get("action_items")
     if not isinstance(raw_items, list):
         raise HTTPException(502, "The model's JSON has no action_items array.")
     return clean_action_items(raw_items)
@@ -161,10 +178,13 @@ def parse_action_items(content: str | None) -> list[ActionItem]:
 
 app = FastAPI(title="AI Meeting Notes Organizer API")
 
-# The Next.js frontend calls this API directly from the browser.
+# The browser only lets the frontend read responses if its exact origin (scheme, host, port)
+# is allowed. Any localhost/127.0.0.1 port is accepted, so local dev keeps working when
+# Next.js moves to 3001 because 3000 is taken. CORS_ORIGINS adds other origins.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
+    allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
     allow_methods=["*"],
     allow_headers=["*"],
 )

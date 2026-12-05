@@ -121,7 +121,7 @@ Interactive docs: http://localhost:8000/docs.
 | --------------------- | --------------------- | ----------------------- | ----------------------------------------------- |
 | `GROQ_API_KEY`        | `backend/.env`        | none (required)         | Groq API key                                    |
 | `GROQ_MODEL`          | `backend/.env`        | `openai/gpt-oss-120b`   | Groq model ID                                   |
-| `CORS_ORIGINS`        | `backend/.env`        | `http://localhost:3000` | Comma-separated origins allowed to call the API |
+| `CORS_ORIGINS`        | `backend/.env`        | `http://localhost:3000` | Extra comma-separated origins allowed to call the API (any `localhost` / `127.0.0.1` port is always allowed) |
 | `NEXT_PUBLIC_API_URL` | `frontend/.env.local` | `http://localhost:8000` | Backend base URL                                |
 
 ## Notes
